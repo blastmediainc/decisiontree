@@ -73,13 +73,6 @@ textarea {resize:vertical;min-height:100px}
 .result.insource .small {color:#344b20}
 .result.outsource {background:var(--out-bg);border-color:#f1d1b8;color:var(--out)}
 .result.outsource .small {color:#853e20}
-.progress {height:8px;background:#e5ecef;border-radius:8px;overflow:hidden;margin:8px 0 5px}
-.progress-fill {background:var(--bm-green);height:100%;transition:width .2s}
-.counts {display:flex;gap:10px;margin:16px 0}
-.count {flex:1;min-width:0;border:1px solid var(--bm-line);border-radius:12px;padding:10px 12px;background:#fff}
-.count b {display:block;font-size:27px;line-height:1.15;letter-spacing:-.8px}
-.count.in b {color:var(--in)}
-.count.out b {color:var(--out)}
 .rule {border-top:1px solid var(--bm-line);padding-top:13px;color:var(--muted);font-size:13px}
 .terminal {width:80%;max-width:440px;margin:auto;border:2px solid;border-radius:10px;padding:18px;text-align:center;font-size:23px;font-weight:900;letter-spacing:-.4px}
 .terminal small {display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:5px}
@@ -119,6 +112,21 @@ textarea {resize:vertical;min-height:100px}
  .submission-row {align-items:stretch;flex-direction:column}
  .submit {width:100%}
 }
+
+select{font:inherit;width:100%;min-width:0;background:#f5f8f9;color:var(--bm-ink);border:1px solid #dbe4e9;border-radius:8px;padding:11px 13px;margin-bottom:16px}
+select:focus-visible{outline:3px solid var(--bm-green);outline-offset:2px}
+.result.ask-lead,.terminal.ask-lead{background:#fff5d7;border-color:#d9b65a;color:#76520a}
+.result.ask-lead .small{color:#76520a}
+.install-panel{margin-top:20px}
+.install-panel h2{font-size:21px;letter-spacing:-.4px;margin:0 0 12px;font-weight:900}
+.install-question{font-size:16px;font-weight:700;margin-bottom:12px}
+.install-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.install-options .choice{min-height:46px}
+.install-options .selected{background:var(--in-bg);border:2px solid var(--bm-green-dark);color:var(--in)}
+.install-options [data-install="No"].selected{background:var(--out-bg);border-color:#d79764;color:var(--out)}
+.install-note{margin-top:12px;padding:12px;background:#fff2e8;border:1px solid #f1d1b8;color:#853e20;border-radius:9px;font-weight:700}
+#reasonSection{margin-bottom:16px}
+@media(max-width:760px){.install-options{gap:8px}.install-panel h2{font-size:20px}select{font-size:16px}}
 </style>
 </head>
 <body>
@@ -131,42 +139,64 @@ textarea {resize:vertical;min-height:100px}
 <div><label for="manager">Manager / submitted by</label><input id="manager" name="manager" required maxlength="120" autocomplete="name" placeholder="Enter your name"></div>
 </section>
 <div class="layout">
-<section class="panel tree-panel" aria-label="Decision tree"><div class="tree-heading"><h2>Decision tree</h2><button type="button" class="link" id="reset">Reset tree</button></div><div class="tree-scroll" id="tree"></div></section>
-<aside class="panel summary"><h2>Decision summary</h2><div id="progressText" class="small"></div><div class="progress" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><div id="progress" class="progress-fill"></div></div><div class="counts"><div class="count in"><b id="yesCount">0</b><span class="small">Insource</span></div><div class="count out"><b id="noCount">0</b><span class="small">Outsource</span></div></div><div class="result" id="result" aria-live="polite"><span class="small">Final decision</span><strong id="resultText">Pending</strong></div><div class="rule" id="rule"></div></aside>
+<section class="panel tree-panel" aria-label="Decision tree"><div class="tree-heading"><h2>Decision tree</h2><button type="button" class="link" id="resetTree">Reset tree</button></div><div class="tree-scroll" id="tree"></div></section>
+<aside class="panel summary"><h2>Decision summary</h2><div id="progressText" class="small"></div><div class="result" id="result" aria-live="polite"><span class="small">Tree result</span><strong id="resultText">Pending</strong></div><div class="rule">The tree stops as soon as a decision is reached. Installation is recorded separately.</div></aside>
 </div>
-<section class="panel submit-panel"><h2>Submit decision</h2><label for="notes">Additional notes <span class="small">(optional)</span></label><textarea id="notes" maxlength="3000" placeholder="Add context about the job or decision…"></textarea><div class="submission-row"><div class="small">Submission date and time are recorded automatically.</div><button class="submit" type="submit" id="submit" disabled>Submit decision</button><button type="button" class="submit new" id="new">Start a new decision</button></div><div class="setup" id="setup" hidden>Preview mode: the submission connection has not been configured yet. No data will be saved until a Google Apps Script URL is added.</div><div id="status" class="status" role="status"></div></section>
+<section class="panel install-panel" id="installSection" hidden><h2>Installation</h2><div class="install-question">Do we have the skill set to install this job?</div><div class="install-options"><button type="button" class="choice" data-install="Yes" aria-pressed="false">Yes</button><button type="button" class="choice" data-install="No" aria-pressed="false">No</button><button type="button" class="choice" data-install="No install" aria-pressed="false">No install</button></div><div id="installNote" class="install-note" role="status" hidden>Ask the Install Manager.</div></section>
+<section class="panel submit-panel"><h2>Submit decision</h2><div id="actualSection" hidden><label for="actual">What we actually did</label><select id="actual"><option value="">Select the actual decision</option><option>Insource</option><option>Outsource</option><option>Ask a lead</option></select><div id="reasonSection" hidden><label for="reason">Reason for deviating from the tree result (required)</label><textarea id="reason" maxlength="3000" placeholder="Explain why the actual decision differs…"></textarea></div></div><label for="notes">Additional notes <span class="small">(optional)</span></label><textarea id="notes" maxlength="3000" placeholder="Add context about the job or decision…"></textarea><div class="submission-row"><div class="small">Submission date and time are recorded automatically.</div><button class="submit" type="submit" id="submit" disabled>Submit decision</button><button type="button" class="submit new" id="new">Start a new decision</button></div><div class="setup" id="setup" hidden>Preview mode: the submission connection has not been configured yet. No data will be saved until a Google Apps Script URL is added.</div><div id="status" class="status" role="status"></div></section>
 </form><p class="help">Blast Media · Job decision reporting</p>
 </main>
 <script>
-// Paste the deployed Google Apps Script web app URL (ending in /exec) here.
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbylxXxq8HZz8wiZYzf4dMGRaycoNSPBwTL74N7vGtrFngeKQTtJmiXm0DHFsd7qTr-h/exec";
+// The same rule functions are embedded in the page and Apps Script.
+const RESULTS = ["Insource","Outsource","Ask a lead"];
+const INSTALL_OPTIONS = ["Yes","No","No install"];
 const QUESTIONS = [
-"Do we have the capacity/lead time to complete this in house?",
-"Will my margin be negatively impacted if I outsource this job?",
-"Will outsourcing this create more inconveniences that impact the workload of the job?",
-"Will outsourcing this cause a potential dip in expected finished quality?",
-"Do we have the necessary skillset to install this job to a passable standard?",
-"Do we have the capability to produce what is being asked?"
+  "Do we have the capability to produce what is being asked?",
+  "Do we have the lead time to complete this in house?",
+  "Do we have the capacity to complete this in house?",
+  "Will outsourcing this cause a potential dip in expected finished quality?",
+  "Will outsourcing create more work than it saves?",
+  "Will my margin be negatively impacted if I outsource this job?"
 ];
-const $ = id => document.getElementById(id);
-let answers = [], busy = false, submitted = false, recordId = null, lastPayload = "";
-const ready = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(APPS_SCRIPT_URL);
-$("setup").hidden = ready;
-// DECISION_RULES
-function decision(values){
-  if(values.length < QUESTIONS.length) return null;
-  return values.filter(v=>v==="Yes").length > 3 ? "Insource" : "Outsource";
+function branchOutcome(index,value,prior){
+  if(value!=="Yes"&&value!=="No")throw new Error("Invalid answer.");
+  switch(index){
+    case 0: return value==="No"?"Outsource":null;
+    case 1: return null;
+    case 2: return value==="Yes"&&prior[1]==="Yes"?"Insource":null;
+    case 3: case 4: return value==="Yes"?"Ask a lead":null;
+    case 5: return value==="Yes"?"Ask a lead":"Outsource";
+    default: throw new Error("Invalid question.");
+  }
 }
-const ruleDescription = "All six answers determine the result. A majority of Yes answers gives Insource; a tie or majority of No answers gives Outsource.";
-// END_DECISION_RULES
+// Validate a contiguous answer path. A terminal answer must be the last answer.
+function evaluatePath(values){
+  if(!Array.isArray(values)||values.length>QUESTIONS.length)throw new Error("Invalid answer path.");
+  let result=null;
+  for(let i=0;i<values.length;i++){
+    if(result)throw new Error("Answers were supplied after the decision was reached.");
+    result=branchOutcome(i,values[i],values);
+  }
+  return result;
+}
+const $ = id => document.getElementById(id);
+let answers=[], installAnswer="", busy=false, submitted=false, recordId=null, lastPayload="";
+const ready=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(APPS_SCRIPT_URL);
+$("setup").hidden=ready;
+function resultClass(value){return value==="Ask a lead"?"ask-lead":value.toLowerCase();}
+function clearDownstream(){
+  installAnswer="";$("actual").value="";$("reason").value="";
+  recordId=null;lastPayload="";status("");
+}
 function choose(index,value){
-  if(busy||submitted)return;
-  if(answers[index]===value)return;
+  if(busy||submitted||index>answers.length||answers[index]===value)return;
   answers=answers.slice(0,index).concat(value);
-  recordId=null;
+  clearDownstream();
   render();
-  const next=$("step-"+(index+1)) || $("terminal");
-  if(next)next.scrollIntoView({behavior:"smooth",block:"nearest"});
+  const next=$("step-"+(index+1))||$("installSection");
+  next?.scrollIntoView({behavior:"smooth",block:"nearest"});
+  next?.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
 function svgBranches(answer){
   return '<svg class="branch" viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true"><path class="'+(answer==="Yes"?"on":"")+'" d="M50 0 C50 30 25 28 25 53 M24 48 L25 53 L26 48"/><path class="'+(answer==="No"?"on":"")+'" d="M50 0 C50 30 75 28 75 53 M74 48 L75 53 L76 48"/></svg>';
@@ -175,41 +205,87 @@ function svgJoin(answer){
   const x=answer==="Yes"?25:75;
   return '<svg class="join" viewBox="0 0 100 58" preserveAspectRatio="none" aria-hidden="true"><path class="on" d="M'+x+' 0 C'+x+' 28 50 24 50 50 M49 45 L50 50 L51 45"/></svg>';
 }
+function installChoose(value){
+  if(busy||submitted||!evaluatePath(answers)||!INSTALL_OPTIONS.includes(value))return;
+  if(installAnswer!==value){installAnswer=value;recordId=null;lastPayload="";status("");}
+  render();
+}
 function render(){
-  const result=decision(answers);
+  const result=evaluatePath(answers);
   const shown=Math.min(QUESTIONS.length,answers.length+(result?0:1));
   $("tree").replaceChildren();
   for(let i=0;i<shown;i++){
     const node=document.createElement("div");node.className="step";node.id="step-"+i;
-    const q=document.createElement("div");q.className="question";const label=document.createElement("small");label.textContent="Question "+(i+1)+" of "+QUESTIONS.length;q.append(label,document.createTextNode(QUESTIONS[i]));node.append(q);
+    const q=document.createElement("div");q.className="question";
+    const label=document.createElement("small");label.textContent="Question "+(i+1);
+    q.append(label,document.createTextNode(QUESTIONS[i]));node.append(q);
     node.insertAdjacentHTML("beforeend",svgBranches(answers[i]));
     const choices=document.createElement("div");choices.className="branch-buttons";
     ["Yes","No"].forEach(value=>{
-      const btn=document.createElement("button");btn.type="button";btn.className="choice "+value.toLowerCase()+(answers[i]===value?" selected":answers[i]?" not-selected":"");btn.setAttribute("aria-pressed",String(answers[i]===value));btn.disabled=busy||submitted;btn.textContent=value;const sub=document.createElement("span");sub.textContent=value==="Yes"?"Insource":"Outsource";btn.append(sub);btn.addEventListener("click",()=>choose(i,value));choices.append(btn);
+      const btn=document.createElement("button");btn.type="button";
+      btn.className="choice "+value.toLowerCase()+(answers[i]===value?" selected":answers[i]?" not-selected":"");
+      btn.setAttribute("aria-pressed",String(answers[i]===value));btn.disabled=busy||submitted;
+      btn.textContent=value;const sub=document.createElement("span");
+      sub.textContent=branchOutcome(i,value,answers)||"Next question";btn.append(sub);
+      btn.addEventListener("click",()=>choose(i,value));choices.append(btn);
     });
     node.append(choices);
     if(answers[i])node.insertAdjacentHTML("beforeend",svgJoin(answers[i]));
     $("tree").append(node);
   }
-  if(result){const terminal=document.createElement("div");terminal.id="terminal";terminal.className="terminal "+result.toLowerCase();const small=document.createElement("small");small.textContent="Final decision";terminal.append(small,document.createTextNode(result));$("tree").append(terminal);}
-  $("yesCount").textContent=answers.filter(v=>v==="Yes").length;$("noCount").textContent=answers.filter(v=>v==="No").length;
-  $("progressText").textContent=result?"Decision reached":answers.length+" of "+QUESTIONS.length+" questions answered";
-  $("progress").style.width=(result?100:answers.length/QUESTIONS.length*100)+"%";
-  document.querySelector(".progress").setAttribute("aria-valuenow",result?6:answers.length);
-  $("result").className="result"+(result?" "+result.toLowerCase():"");$("resultText").textContent=result||"Pending";$("rule").textContent=ruleDescription;
-  $("submit").disabled=!result||busy||submitted||!ready;
-  $("reset").disabled=busy||submitted||!answers.length;
+  if(result){
+    const terminal=document.createElement("div");terminal.id="terminal";terminal.className="terminal "+resultClass(result);
+    const small=document.createElement("small");small.textContent="Tree result";
+    terminal.append(small,document.createTextNode(result));$("tree").append(terminal);
+  }
+  $("progressText").textContent=result?"Decision reached after "+answers.length+" question"+(answers.length===1?"":"s"):"Question "+(answers.length+1)+" of up to 6";
+  $("result").className="result"+(result?" "+resultClass(result):"");
+  $("resultText").textContent=result||"Pending";
+  $("installSection").hidden=!result;
+  document.querySelectorAll("[data-install]").forEach(btn=>{
+    const selected=btn.dataset.install===installAnswer;
+    btn.setAttribute("aria-pressed",String(selected));btn.classList.toggle("selected",selected);
+    btn.disabled=busy||submitted||!result;
+  });
+  $("installNote").hidden=installAnswer!=="No";
+  updateSubmission();
+  $("resetTree").disabled=busy||submitted||!answers.length;
   for(const id of ["job","manager","notes"])$(id).disabled=busy||submitted;
+}
+function updateSubmission(){
+  const result=evaluatePath(answers),visible=!!result&&!!installAnswer;
+  const actual=$("actual").value,different=!!actual&&!!result&&actual!==result;
+  $("actualSection").hidden=!visible;
+  $("actual").disabled=!visible||busy||submitted;
+  $("actual").required=visible;
+  $("reasonSection").hidden=!visible||!different;
+  $("reason").disabled=!visible||!different||busy||submitted;
+  $("reason").required=visible&&different;
+  $("submit").disabled=!visible||!RESULTS.includes(actual)||(different&&!$("reason").value.trim())||busy||submitted||!ready;
 }
 function status(message,type=""){$("status").className="status "+type;$("status").textContent=message;}
 function makeId(){return (typeof crypto.randomUUID==="function")?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");}
-$("reset").addEventListener("click",()=>{answers=[];recordId=null;status("");render();});
-$("new").addEventListener("click",()=>{submitted=false;answers=[];recordId=null;lastPayload="";$("form").reset();$("new").style.display="none";$("submit").style.display="";status("");render();$("job").focus();window.scrollTo({top:0,behavior:"smooth"});});
+$("resetTree").addEventListener("click",()=>{answers=[];clearDownstream();render();});
+$("new").addEventListener("click",()=>{
+  busy=false;submitted=false;answers=[];installAnswer="";recordId=null;lastPayload="";
+  HTMLFormElement.prototype.reset.call($("form"));
+  $("new").style.display="none";$("submit").style.display="";status("");render();
+  $("job").focus();window.scrollTo({top:0,behavior:"smooth"});
+});
+document.querySelectorAll("[data-install]").forEach(btn=>btn.addEventListener("click",()=>installChoose(btn.dataset.install)));
+$("actual").addEventListener("change",()=>{if($("actual").value===evaluatePath(answers)||!$("actual").value)$("reason").value="";updateSubmission();});
+$("reason").addEventListener("input",updateSubmission);
 $("form").addEventListener("submit",async e=>{
-  e.preventDefault();if(busy||submitted||!ready||!decision(answers))return;
+  e.preventDefault();
+  const treeResult=evaluatePath(answers),actualDecision=$("actual").value;
+  if(busy||submitted||!ready||!treeResult||!INSTALL_OPTIONS.includes(installAnswer)||!RESULTS.includes(actualDecision))return;
   const job=$("job").value.trim(),manager=$("manager").value.trim(),notes=$("notes").value.trim();
+  const reason=actualDecision===treeResult?"":$("reason").value.trim();
   if(!job||!manager){status("Please enter a job name and manager name.","error");return;}
-  const data={job,manager,notes,answers:[...answers]};const signature=JSON.stringify(data);
+  if(actualDecision!==treeResult&&!reason){status("Please enter a reason for the different decision.","error");return;}
+  // pathAnswers (not the old answers field) prevents the previous vote-count endpoint from accepting new submissions.
+  const data={schemaVersion:2,job,manager,notes,pathAnswers:[...answers],installation:installAnswer,treeResult,actualDecision,reason};
+  const signature=JSON.stringify(data);
   if(!recordId||signature!==lastPayload){recordId=makeId();lastPayload=signature;}
   busy=true;status("Submitting…");render();
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),25000);
@@ -217,12 +293,15 @@ $("form").addEventListener("submit",async e=>{
     const response=await fetch(APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...data,id:recordId}),signal:controller.signal,redirect:"follow"});
     if(!response.ok)throw Error("The server returned a request error.");
     const result=await response.json();
-    if(!result.ok||result.id!==recordId)throw Error(result.error||"Submission could not be verified.");
-    submitted=true;$("submit").style.display="none";$("new").style.display="inline-block";status("Decision submitted successfully. Recorded "+(result.submittedAt||"")+".","success");
-  }catch(err){status("Unable to verify the submission. Check the connection and retry without changing your answers; the same submission ID will be reused to prevent duplicates. "+(err.name==="AbortError"?"The request timed out.":err.message),"error");}
-  finally{clearTimeout(timeout);busy=false;render();}
+    if(!result.ok||result.id!==recordId||result.schemaVersion!==2)throw Error(result.error||"The server is not running the updated decision tree.");
+    submitted=true;$("submit").style.display="none";$("new").style.display="inline-block";
+    status("Decision submitted successfully. Recorded "+(result.submittedAt||"")+".","success");
+  }catch(err){
+    status("Unable to verify the submission. Check that the updated Apps Script has been deployed, then retry without changing your answers. The same submission ID will be reused to prevent duplicates. "+(err.name==="AbortError"?"The request timed out.":err.message),"error");
+  }finally{clearTimeout(timeout);busy=false;render();}
 });
 render();
+
 </script>
 </body>
 </html>
