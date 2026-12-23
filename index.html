@@ -207,7 +207,7 @@ function svgJoin(answer){
 }
 function installChoose(value){
   if(busy||submitted||!evaluatePath(answers)||!INSTALL_OPTIONS.includes(value))return;
-  if(installAnswer!==value){installAnswer=value;recordId=null;lastPayload="";status("");}
+  if(installAnswer!==value){installAnswer=value;$("actual").value="";$("reason").value="";recordId=null;lastPayload="";status("");}
   render();
 }
 function render(){
@@ -253,15 +253,16 @@ function render(){
   for(const id of ["job","manager","notes"])$(id).disabled=busy||submitted;
 }
 function updateSubmission(){
-  const result=evaluatePath(answers),visible=!!result&&!!installAnswer;
-  const actual=$("actual").value,different=!!actual&&!!result&&actual!==result;
+  const result=evaluatePath(answers),complete=!!result&&INSTALL_OPTIONS.includes(installAnswer);
+  const visible=complete&&installAnswer==="No";
+  const actual=visible?$("actual").value:result,different=visible&&!!actual&&actual!==result;
   $("actualSection").hidden=!visible;
   $("actual").disabled=!visible||busy||submitted;
   $("actual").required=visible;
   $("reasonSection").hidden=!visible||!different;
   $("reason").disabled=!visible||!different||busy||submitted;
   $("reason").required=visible&&different;
-  $("submit").disabled=!visible||!RESULTS.includes(actual)||(different&&!$("reason").value.trim())||busy||submitted||!ready;
+  $("submit").disabled=!complete||!RESULTS.includes(actual)||(different&&!$("reason").value.trim())||busy||submitted||!ready;
 }
 function status(message,type=""){$("status").className="status "+type;$("status").textContent=message;}
 function makeId(){return (typeof crypto.randomUUID==="function")?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");}
@@ -277,7 +278,7 @@ $("actual").addEventListener("change",()=>{if($("actual").value===evaluatePath(a
 $("reason").addEventListener("input",updateSubmission);
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
-  const treeResult=evaluatePath(answers),actualDecision=$("actual").value;
+  const treeResult=evaluatePath(answers),actualDecision=installAnswer==="No"?$("actual").value:treeResult;
   if(busy||submitted||!ready||!treeResult||!INSTALL_OPTIONS.includes(installAnswer)||!RESULTS.includes(actualDecision))return;
   const job=$("job").value.trim(),manager=$("manager").value.trim(),notes=$("notes").value.trim();
   const reason=actualDecision===treeResult?"":$("reason").value.trim();
