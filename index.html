@@ -205,9 +205,14 @@ function svgJoin(answer){
   const x=answer==="Yes"?25:75;
   return '<svg class="join" viewBox="0 0 100 58" preserveAspectRatio="none" aria-hidden="true"><path class="on" d="M'+x+' 0 C'+x+' 28 50 24 50 50 M49 45 L50 50 L51 45"/></svg>';
 }
+function needsActualDecision(result,installation){return !!result&&(result==="Ask a lead"||installation==="No");}
 function installChoose(value){
   if(busy||submitted||!evaluatePath(answers)||!INSTALL_OPTIONS.includes(value))return;
-  if(installAnswer!==value){installAnswer=value;$("actual").value="";$("reason").value="";recordId=null;lastPayload="";status("");}
+  if(installAnswer!==value){
+    const result=evaluatePath(answers);
+    if(!needsActualDecision(result,installAnswer)||!needsActualDecision(result,value)){$("actual").value="";$("reason").value="";}
+    installAnswer=value;recordId=null;lastPayload="";status("");
+  }
   render();
 }
 function render(){
@@ -254,7 +259,7 @@ function render(){
 }
 function updateSubmission(){
   const result=evaluatePath(answers),complete=!!result&&INSTALL_OPTIONS.includes(installAnswer);
-  const visible=complete&&installAnswer==="No";
+  const visible=needsActualDecision(result,installAnswer);
   const actual=visible?$("actual").value:result,different=visible&&!!actual&&actual!==result;
   $("actualSection").hidden=!visible;
   $("actual").disabled=!visible||busy||submitted;
@@ -278,7 +283,7 @@ $("actual").addEventListener("change",()=>{if($("actual").value===evaluatePath(a
 $("reason").addEventListener("input",updateSubmission);
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
-  const treeResult=evaluatePath(answers),actualDecision=installAnswer==="No"?$("actual").value:treeResult;
+  const treeResult=evaluatePath(answers),actualDecision=needsActualDecision(treeResult,installAnswer)?$("actual").value:treeResult;
   if(busy||submitted||!ready||!treeResult||!INSTALL_OPTIONS.includes(installAnswer)||!RESULTS.includes(actualDecision))return;
   const job=$("job").value.trim(),manager=$("manager").value.trim(),notes=$("notes").value.trim();
   const reason=actualDecision===treeResult?"":$("reason").value.trim();
