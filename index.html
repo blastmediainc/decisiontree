@@ -135,8 +135,8 @@ select:focus-visible{outline:3px solid var(--bm-green);outline-offset:2px}
 <div class="intro"><h1>Insource vs. Outsource</h1><p>Follow the decision tree to determine where a job should be completed.</p></div>
 <form id="form">
 <section class="panel details" aria-label="Job details">
-<div><label for="job">Job name</label><input id="job" name="job" required maxlength="160" placeholder="Enter job name or reference"></div>
-<div><label for="manager">Manager / submitted by</label><input id="manager" name="manager" required maxlength="120" autocomplete="name" placeholder="Enter your name"></div>
+<div><label for="job">Job name / title (required)</label><input id="job" name="job" required maxlength="160" placeholder="Enter job name or reference"></div>
+<div><label for="manager">Manager / submitted by (required)</label><input id="manager" name="manager" required maxlength="120" autocomplete="name" placeholder="Enter your name"></div>
 </section>
 <div class="layout">
 <section class="panel tree-panel" aria-label="Decision tree"><div class="tree-heading"><h2>Decision tree</h2><button type="button" class="link" id="resetTree">Reset tree</button></div><div class="tree-scroll" id="tree"></div></section>
@@ -267,7 +267,7 @@ function updateSubmission(){
   $("reasonSection").hidden=!visible||!different;
   $("reason").disabled=!visible||!different||busy||submitted;
   $("reason").required=visible&&different;
-  $("submit").disabled=!complete||!RESULTS.includes(actual)||(different&&!$("reason").value.trim())||busy||submitted||!ready;
+  $("submit").disabled=!$("job").value.trim()||!$("manager").value.trim()||!complete||!RESULTS.includes(actual)||(different&&!$("reason").value.trim())||busy||submitted||!ready;
 }
 function status(message,type=""){$("status").className="status "+type;$("status").textContent=message;}
 function makeId(){return (typeof crypto.randomUUID==="function")?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");}
@@ -281,6 +281,8 @@ $("new").addEventListener("click",()=>{
 document.querySelectorAll("[data-install]").forEach(btn=>btn.addEventListener("click",()=>installChoose(btn.dataset.install)));
 $("actual").addEventListener("change",()=>{if($("actual").value===evaluatePath(answers)||!$("actual").value)$("reason").value="";updateSubmission();});
 $("reason").addEventListener("input",updateSubmission);
+$("job").addEventListener("input",updateSubmission);
+$("manager").addEventListener("input",updateSubmission);
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
   const treeResult=evaluatePath(answers),actualDecision=needsActualDecision(treeResult,installAnswer)?$("actual").value:treeResult;
